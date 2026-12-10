@@ -26,6 +26,7 @@ def test_weekly_watchdog_is_complete_and_handles_madrid_dst():
         "--connect-timeout 10",
         "--max-time 30",
         "--retry 2",
+        'Authorization: Bearer ${{ github.token }}',
         "CURL_STATUS",
         'conclusion = "error del monitor"',
         "continue-on-error: true",
@@ -36,8 +37,14 @@ def test_weekly_watchdog_is_complete_and_handles_madrid_dst():
     ]
     missing = [fragment for fragment in required if fragment not in watchdog]
     assert not missing, f"Watchdog semanal incompleto: {missing}"
-    assert "Authorization: Bearer" not in watchdog
     assert "GH_TOKEN" not in watchdog
+
+    permissions_block = watchdog.split("permissions:", 1)[1].split("jobs:", 1)[0]
+    assert "actions: read" in permissions_block
+    assert "contents:" not in permissions_block
+
+    curl_block = watchdog.split("RESPONSE=$(curl", 1)[1].split("CURL_STATUS=$?", 1)[0]
+    assert 'Authorization: Bearer ${{ github.token }}' in curl_block
 
     # En verano, 07:00 UTC son las 09:00 de Madrid; en invierno lo son las 08:00 UTC.
     madrid = ZoneInfo("Europe/Madrid")
